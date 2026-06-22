@@ -1,0 +1,32 @@
+services:
+  drupal:
+    build: .
+    ports:
+      - "8080:80"
+    volumes:
+      - ./custom-modules:/opt/drupal/web/modules/custom
+      - ./custom-themes:/opt/drupal/web/themes/custom
+      - ./config/sync:/opt/drupal/config/sync
+    environment:
+      DRUPAL_DATABASE_HOST: db
+      DRUPAL_DATABASE_NAME: drupal
+      DRUPAL_DATABASE_USER: drupal
+      DRUPAL_DATABASE_PASSWORD: drupal
+      DRUPAL_DATABASE_PORT: "5432"
+      DRUPAL_DATABASE_DRIVER: pgsql
+      TRUSTED_HOST_PATTERNS: '^localhost$|^127\.0\.0\.1$'
+      HASH_SALT: local-dev-salt-change-in-production
+
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: drupal
+      POSTGRES_USER: drupal
+      POSTGRES_PASSWORD: drupal
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

@@ -1,0 +1,66 @@
+# TLB Testing Site — Render Blueprint
+# Deploys Drupal + PostgreSQL for the TLB PWA testing environment
+
+services:
+  # ── Drupal Web Service ──────────────────────────────────────
+  - type: web
+    name: tlb-drupal
+    runtime: image
+    repo: https://github.com/echchoi/tlb-testing-site
+    dockerfilePath: ./drupal/Dockerfile
+    plan: free
+    envVars:
+      - key: DRUPAL_DATABASE_HOST
+        fromService:
+          type: pserv
+          name: tlb-drupal-db
+          property: hostport
+      - key: DRUPAL_DATABASE_NAME
+        value: drupal
+      - key: DRUPAL_DATABASE_USER
+        value: drupal
+      - key: DRUPAL_DATABASE_PASSWORD
+        fromService:
+          type: pserv
+          name: tlb-drupal-db
+          property: password
+      - key: DRUPAL_DATABASE_PORT
+        value: "5432"
+      - key: DRUPAL_DATABASE_DRIVER
+        value: pgsql
+      - key: TRUSTED_HOST_PATTERNS
+        value: '^.+\.onrender\.com$'
+      - key: HASH_SALT
+        generateValue: true
+      - key: PHP_MAX_EXECUTION_TIME
+        value: "300"
+
+  # ── PostgreSQL Database ─────────────────────────────────────
+  - type: pserv
+    name: tlb-drupal-db
+    plan: free
+    runtime: postgres
+    version: "16"
+    envVars:
+      - key: POSTGRES_DB
+        value: drupal
+      - key: POSTGRES_USER
+        value: drupal
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+
+  # ── Admin Portal (Static Site) ──────────────────────────────
+  - type: web
+    name: tlb-admin-portal
+    runtime: static
+    repo: https://github.com/echchoi/tlb-testing-site
+    buildCommand: ""
+    staticPublishPath: ./admin-portal
+    plan: free
+    envVars:
+      - key: DRUPAL_API_URL
+        value: https://tlb-drupal.onrender.com/jsonapi
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
